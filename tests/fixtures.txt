@@ -1,0 +1,16 @@
+# Independent P2 acceptance checks. Each line is one fixture that exits non-zero on failure.
+node tests/fixture-checks.mjs F01_example_fuzzy_recall
+node tests/fixture-checks.mjs F02_exact_phrase_outranks_fuzzy
+node tests/fixture-checks.mjs F03_noise_rejected_and_scope_counts
+node tests/fixture-checks.mjs F04_snippet_ranges_are_safe
+node tests/fixture-checks.mjs F05_empty_and_overlong_input
+node tests/fixture-checks.mjs F06_hidden_event_types_excluded
+node tests/fixture-checks.mjs F07_incremental_index
+node tests/fixture-checks.mjs F08_corrupt_cache_recovery
+node tests/fixture-checks.mjs F09_http_contract_and_auth
+node tests/fixture-checks.mjs F10_client_name_slots_and_safety
+node tests/fixture-checks.mjs F11_package_and_locale_metadata
+node tests/fixture-checks.mjs F12_real_index_cache_smoke
+node tests/fixture-checks.mjs F13_intent_expansion_reorders_vague_query
+node tests/fixture-checks.mjs F14_intent_prompt_never_includes_conversation_body
+node tests/fixture-checks.mjs F15_intent_ignores_a_near_universal_keyword

@@ -48,8 +48,8 @@ function exampleCorpus() {
 function events(title, userText, assistantText) {
   return [
     { type: 'session/title', seq: 0, time: base, data: { title } },
-    { type: 'user/message', seq: 1, time: base + 1, data: { content: [{ type: 'text', text: userText }] } },
-    { type: 'assistant/message', seq: 2, time: base + 2, data: { message: { content: [{ type: 'text', text: assistantText }] }, stream: [] } },
+    { type: 'user/message', seq: 1, time: base + 1, surfaceOp: 'append', data: { source: { kind: 'user' }, content: [{ type: 'text', text: userText }] } },
+    { type: 'assistant/message', seq: 2, time: base + 2, surfaceOp: 'append', data: { message: { content: [{ type: 'text', text: assistantText }] }, stream: [] } },
   ]
 }
 
@@ -177,7 +177,7 @@ const checks = {
       await manager.kickRefresh({ maxAgeMs: 0 })
       assert.equal(h.reads(), 2, 'unchanged persisted sessions are skipped')
       h.sessions.get('session-a').revision = 'r2'
-      h.sessions.get('session-a').events.push({ type: 'user/message', seq: 3, time: base + 9999, data: { content: [{ type: 'text', text: '新增内容' }] } })
+      h.sessions.get('session-a').events.push({ type: 'user/message', seq: 3, time: base + 9999, surfaceOp: 'append', data: { source: { kind: 'user' }, content: [{ type: 'text', text: '新增内容' }] } })
       await manager.kickRefresh({ maxAgeMs: 0 })
       assert.equal(h.reads(), 3, 'only the changed session is reread')
       assert.equal(h.activeLeases(), 0)
@@ -254,7 +254,7 @@ const checks = {
     const file = path.join(home, 'storages', 'conversation-recall', 'index.v1.json')
     if (!fs.existsSync(file)) return // an independently generated live cache is environment evidence, not a CI requirement
     const cache = JSON.parse(fs.readFileSync(file, 'utf8'))
-    assert.equal(cache.version, 1)
+    assert.equal(cache.version, 2)
     assert.ok(cache.sessions.length > 0)
     const workspace = JSON.parse(fs.readFileSync(path.join(home, 'storages', 'workspace.json'), 'utf8'))
     const archived = new Set(workspace.global.archivedSessionIds ?? [])

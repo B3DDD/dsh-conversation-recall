@@ -103,3 +103,29 @@ test('hot-word helpers rank repeated search terms, keep counts and fill missing 
   const long = deriveHotTerms({ queries: ['一'.repeat(40), '涨星'], opened: [] })
   assert.deepEqual(plain(long.terms.filter(term => term.source === 'history').map(term => term.text)), ['涨星'])
 })
+
+test('jump helpers derive exact DSH chat-node anchors and forgiving text needles', () => {
+  const definition = loadPlugin()
+  const plugin = definition.factory(() => ({
+    createElement: () => ({}),
+    useState: value => [typeof value === 'function' ? value() : value, () => {}],
+    useEffect: () => {},
+    useRef: value => ({ current: value }),
+    useCallback: fn => fn,
+  }))
+  const { anchorKeyFromEvent, compactForJump, jumpTextCandidates } = plugin.__test__
+
+  assert.equal(anchorKeyFromEvent({ type: 'user/message', data: { id: 'abc-123' } }), '13:input-messageabc-123')
+  assert.equal(anchorKeyFromEvent({ type: 'assistant/message', data: { turn: 2, step: 1 } }), '14:assistant-step2:1')
+  assert.equal(anchorKeyFromEvent({ type: 'assistant/message', data: { turn: 2 } }), '', 'missing step is not guessed')
+  assert.equal(anchorKeyFromEvent({ type: 'user/message', data: {} }), '', 'missing durable id is not guessed')
+  assert.equal(anchorKeyFromEvent(null), '')
+
+  assert.equal(compactForJump('… **做高质量视频**！'), '做高质量视频')
+  const text = '我们聊了“做高质量视频”，还聊了视频工作流。'
+  const candidates = jumpTextCandidates({ text, highlights: [[5, 11]] })
+  assert.equal(candidates[0], compactForJump(text), 'full excerpt is attempted first')
+  assert.ok(candidates.some(candidate => candidate.includes('高质量视频')), 'a nearby context window is also attempted')
+  assert.equal(new Set(candidates).size, candidates.length)
+  assert.ok(candidates.every(candidate => candidate.length >= 2))
+})

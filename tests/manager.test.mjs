@@ -12,8 +12,8 @@ function tempDir() {
 function makeEvents(title, userText, assistantText, startSeq = 0, startTime = 1_760_000_000_000) {
   return [
     { type: 'session/title', seq: startSeq, time: startTime, data: { title, source: { kind: 'user' } } },
-    { type: 'user/message', seq: startSeq + 1, time: startTime + 1, data: { role: 'user', content: [{ type: 'text', text: userText }] } },
-    { type: 'assistant/message', seq: startSeq + 2, time: startTime + 2, data: { message: { role: 'assistant', content: [{ type: 'text', text: assistantText }] }, stream: [] } },
+    { type: 'user/message', seq: startSeq + 1, time: startTime + 1, surfaceOp: 'append', data: { role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: userText }] } },
+    { type: 'assistant/message', seq: startSeq + 2, time: startTime + 2, surfaceOp: 'append', data: { message: { role: 'assistant', content: [{ type: 'text', text: assistantText }] }, stream: [] } },
   ]
 }
 
@@ -142,7 +142,7 @@ test('incremental refresh re-reads changed sessions only and preserves live arch
     // Only session-a changes revision/event count.
     const row = h.sessions.get('session-a')
     row.revision = 'r2'
-    row.events.push({ type: 'user/message', seq: 3, time: 1_760_000_100_000, data: { role: 'user', content: [{ type: 'text', text: '后来补充的新内容' }] } })
+    row.events.push({ type: 'user/message', seq: 3, time: 1_760_000_100_000, surfaceOp: 'append', data: { role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: '后来补充的新内容' }] } })
     await manager.kickRefresh({ maxAgeMs: 0 })
     assert.equal(h.reads, 3)
     assert.equal(manager.getStatus().generation, 2)
@@ -175,7 +175,7 @@ test('cache survives a clean manager restart and never stores derived underscore
     await first.kickRefresh({ maxAgeMs: 0 })
     assert.equal(fs.existsSync(cacheFile), true)
     const saved = JSON.parse(fs.readFileSync(cacheFile, 'utf8'))
-    assert.equal(saved.version, 1)
+    assert.equal(saved.version, 2)
     assert.equal('_haystack' in saved.sessions[0], false)
     assert.equal('archived' in saved.sessions[0], false)
 

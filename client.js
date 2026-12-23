@@ -23,6 +23,12 @@ window.__ModuleLoader__.load({
     const HOT_ROTATE_MS = 4500
     const HOT_PAGE_SIZE = 3
     const HOT_DEFAULT_TERMS = Object.freeze(['做高质量视频', '做视频', '自动化工作流', '那次的报错', '视频脚本', '总结提纲'])
+    const JUMP_TIMEOUT_MS = 22000
+    const JUMP_POLL_MS = 60
+    const JUMP_SETTLE_MS = 650
+    const JUMP_HIGHLIGHT_MS = 2800
+    const JUMP_IGNORED_TEXT = /[\s\p{P}\p{S}]/u
+    const CHAT_VIEW_LABELS = Object.freeze(['对话', 'Chat', '聊天', 'チャット', '대화', 'Conversación', 'Conversa', 'Чат'])
     const IDLE_SEARCH = {
       phase: 'idle',
       query: '',
@@ -147,6 +153,390 @@ window.__ModuleLoader__.load({
 
     function hasSearchableText(value) {
       try { return String(value).replace(/[\s\p{P}\p{S}]+/gu, '') !== '' } catch { return String(value).trim() !== '' }
+    }
+
+    function abortReason(signal, fallback = '定位已取消') {
+      return signal && signal.reason instanceof Error ? signal.reason : Object.assign(new Error(fallback), { name: 'AbortError' })
+    }
+
+    function throwIfAborted(signal) {
+      if (signal && signal.aborted) throw abortReason(signal)
+    }
+
+    function waitForJump(milliseconds, signal) {
+      return new Promise((resolve, reject) => {
+        if (signal && signal.aborted) {
+          reject(abortReason(signal))
+          return
+        }
+        let timer = null
+        const onAbort = () => {
+          clearTimeout(timer)
+          if (signal) signal.removeEventListener('abort', onAbort)
+          reject(abortReason(signal))
+        }
+        timer = setTimeout(() => {
+          if (signal) signal.removeEventListener('abort', onAbort)
+          resolve()
+        }, Math.max(0, milliseconds))
+        if (signal) signal.addEventListener('abort', onAbort, { once: true })
+      })
+    }
+
+    // Chat nodes use the Conversation engine's stable Context key:
+    // `${kind.length}:${kind}${definitionLocalId}`. A user message's local id
+    // is its durable message id; an assistant step's local id is turn:step.
+    // These keys are read from a conversation node's data-chat-node-key.
+    function anchorKeyFromEvent(event) {
+      if (!event || typeof event !== 'object') return ''
+      const data = event.data && typeof event.data === 'object' ? event.data : {}
+      if (event.type === 'user/message') {
+        const id = data.id
+        if ((typeof id === 'string' && id !== '') || (typeof id === 'number' && Number.isFinite(id))) {
+          return `${'input-message'.length}:input-message${String(id)}`
+        }
+      }
+      if (event.type === 'assistant/message') {
+        const turn = data.turn
+        const step = data.step
+        if (Number.isSafeInteger(turn) && turn >= 0 && Number.isSafeInteger(step) && step >= 0) {
+          return `${'assistant-step'.length}:assistant-step${turn}:${step}`
+        }
+      }
+      return ''
+    }
+
+    function compactForJump(value) {
+      let compact = ''
+      for (const character of String(value ?? '')) {
+        if (!JUMP_IGNORED_TEXT.test(character)) compact += character
+      }
+      return compact
+    }
+
+    // Try the whole visible excerpt first. Markdown syntax, links and code
+    // render differently from their stored source, so also try compact
+    // windows around the highlighted query terms as progressively weaker
+    // text anchors. The message node itself remains the final fallback.
+    function jumpTextCandidates(snippet) {
+      const text = String(snippet && snippet.text ? snippet.text : '')
+      const candidates = []
+      const add = (value) => {
+        const compact = compactForJump(value)
+        if (compact.length >= 2 && !candidates.includes(compact)) candidates.push(compact)
+      }
+      add(text)
+      const highlights = (Array.isArray(snippet && snippet.highlights) ? snippet.highlights : [])
+        .filter(range => Array.isArray(range) && Number.isFinite(Number(range[0])) && Number.isFinite(Number(range[1])))
+        .map(range => [Math.max(0, Math.trunc(Number(range[0]))), Math.max(0, Math.trunc(Number(range[1])))])
+        .filter(range => range[1] > range[0] && range[0] < text.length)
+        .sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]))
+      for (const range of highlights.slice(0, 3)) {
+        const start = Math.min(text.length, range[0])
+        const end = Math.min(text.length, range[1])
+        add(text.slice(Math.max(0, start - 32), Math.min(text.length, end + 48)))
+        add(text.slice(start, end))
+      }
+      return candidates
+    }
+
+    function buildJumpTextIndex(root) {
+      const positions = []
+      let compact = ''
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          const parent = node.parentElement
+          if (!parent) return NodeFilter.FILTER_REJECT
+          if (parent.closest('button, script, style, textarea, noscript, [aria-hidden="true"], [data-conversation-recall-ignore]')) {
+            return NodeFilter.FILTER_REJECT
+          }
+          return NodeFilter.FILTER_ACCEPT
+        },
+      })
+      while (walker.nextNode()) {
+        const node = walker.currentNode
+        let offset = 0
+        for (const character of node.data) {
+          const length = character.length
+          if (!JUMP_IGNORED_TEXT.test(character)) {
+            compact += character
+            positions.push([node, offset, length])
+          }
+          offset += length
+        }
+      }
+      return { compact, positions }
+    }
+
+    function findJumpTextRange(root, snippet) {
+      const index = buildJumpTextIndex(root)
+      if (index.compact === '') return null
+      for (const needle of jumpTextCandidates(snippet)) {
+        let from = 0
+        while (from <= index.compact.length - needle.length) {
+          const at = index.compact.indexOf(needle, from)
+          if (at < 0) break
+          const start = index.positions[at]
+          const end = index.positions[at + needle.length - 1]
+          if (start && end && start[0].isConnected && end[0].isConnected) {
+            try {
+              const range = root.ownerDocument.createRange()
+              range.setStart(start[0], start[1])
+              range.setEnd(end[0], end[1] + end[2])
+              return range
+            } catch { /* try another occurrence or a weaker anchor */ }
+          }
+          from = at + Math.max(1, needle.length)
+        }
+      }
+      return null
+    }
+
+    function firstJumpRect(range) {
+      if (!range) return null
+      for (const rect of range.getClientRects()) {
+        if (rect.width > 0 && rect.height > 0) return rect
+      }
+      const rect = range.getBoundingClientRect()
+      return rect.width > 0 && rect.height > 0 ? rect : null
+    }
+
+    function scrollJumpRange(range, outerScroller) {
+      if (!range || !outerScroller) return
+      let anchor = range.startContainer
+      if (anchor && anchor.nodeType !== 1) anchor = anchor.parentElement
+      if (!anchor) return
+      const chain = []
+      for (let current = anchor; current; current = current.parentElement) {
+        chain.push(current)
+        if (current === outerScroller) break
+      }
+      for (const current of chain) {
+        if (current !== outerScroller) {
+          if (current.scrollHeight <= current.clientHeight + 1) continue
+          let overflow = ''
+          try { overflow = window.getComputedStyle(current).overflowY } catch { /* assume non-scrolling */ }
+          if (!/(auto|scroll|overlay)/.test(overflow)) continue
+        } else if (current.scrollHeight <= current.clientHeight + 1) {
+          continue
+        }
+        const rect = firstJumpRect(range)
+        if (!rect) return
+        const box = current.getBoundingClientRect()
+        const target = current.scrollTop + (rect.top - box.top) - Math.max(12, (current.clientHeight - rect.height) / 2)
+        current.scrollTop = Math.max(0, Math.min(current.scrollHeight - current.clientHeight, target))
+      }
+    }
+
+    function jumpTargetVisible(range, target, scroller) {
+      if (!target || !target.isConnected || !scroller) return false
+      const box = scroller.getBoundingClientRect()
+      const rect = range ? firstJumpRect(range) : target.getBoundingClientRect()
+      if (!rect) return false
+      return rect.bottom > box.top + 2 && rect.top < box.bottom - 2
+    }
+
+    function revealJumpTarget(target) {
+      let changed = false
+      let hidden = target.closest('[hidden]')
+      while (hidden) {
+        hidden.dispatchEvent(new Event('beforematch'))
+        changed = true
+        hidden = hidden.parentElement ? hidden.parentElement.closest('[hidden]') : null
+      }
+      return changed
+    }
+
+    function switchConversationToChat(root) {
+      const panel = root.closest('[data-phase]') || root.parentElement
+      if (!panel) return
+      const tabs = [...panel.querySelectorAll('[data-conversation-tabs] [role="tab"]')]
+      if (tabs.length === 0) return
+      const labelOf = tab => String(tab.textContent || '').trim()
+      const tab = tabs.find(item => CHAT_VIEW_LABELS.includes(labelOf(item))) || tabs[0]
+      if (tab && tab.getAttribute('aria-selected') !== 'true') {
+        try { tab.click() } catch { /* the next poll will try again */ }
+      }
+    }
+
+    let clearJumpHighlight = null
+
+    function highlightJumpTarget(target) {
+      if (!target || !target.style) return
+      if (clearJumpHighlight) clearJumpHighlight()
+      const previous = {
+        outline: target.style.outline,
+        outlineOffset: target.style.outlineOffset,
+        borderRadius: target.style.borderRadius,
+      }
+      target.style.outline = '2px solid var(--dsw-alias-brand-primary, #315d93)'
+      target.style.outlineOffset = '5px'
+      target.style.borderRadius = '10px'
+      const clear = () => {
+        if (target.style) {
+          target.style.outline = previous.outline
+          target.style.outlineOffset = previous.outlineOffset
+          target.style.borderRadius = previous.borderRadius
+        }
+        if (clearJumpHighlight === clear) clearJumpHighlight = null
+      }
+      clearJumpHighlight = clear
+      setTimeout(clear, JUMP_HIGHLIGHT_MS)
+    }
+
+    async function settleJumpTarget(target, snippet, signal, knownRange) {
+      const scroller = target.closest('[data-conversation-scroll]')
+      if (!scroller) return false
+      let range = knownRange === undefined ? findJumpTextRange(target, snippet) : knownRange
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        throwIfAborted(signal)
+        if (range && range.startContainer.isConnected) {
+          scrollJumpRange(range, scroller)
+        } else {
+          range = null
+          target.scrollIntoView({ block: 'center', inline: 'nearest' })
+        }
+        await waitForJump(120, signal)
+        if (!jumpTargetVisible(range, target, scroller)) continue
+        await waitForJump(JUMP_SETTLE_MS, signal)
+        if (jumpTargetVisible(range, target, scroller)) {
+          highlightJumpTarget(target)
+          return true
+        }
+      }
+      if (range) {
+        // A text-accurate anchor can be unavailable when Markdown turns stored
+        // source into links or other transformed content. Still land on the
+        // matched message rather than giving up the whole jump.
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          throwIfAborted(signal)
+          target.scrollIntoView({ block: 'center', inline: 'nearest' })
+          await waitForJump(120, signal)
+          if (!jumpTargetVisible(null, target, scroller)) continue
+          await waitForJump(JUMP_SETTLE_MS, signal)
+          if (jumpTargetVisible(null, target, scroller)) {
+            highlightJumpTarget(target)
+            return true
+          }
+        }
+      }
+      return false
+    }
+
+    async function waitForConversationTarget(sessionId, anchorKey, snippet, signal) {
+      const triedReveal = new WeakSet()
+      let lastTabAttempt = 0
+      for (;;) {
+        throwIfAborted(signal)
+        const roots = [...document.querySelectorAll('[data-conversation-session]')]
+          .filter(root => root.getAttribute('data-conversation-session') === String(sessionId))
+        if (roots.length > 0) {
+          if (!roots.some(root => root.querySelector('[data-chat-flow]')) && Date.now() - lastTabAttempt > 400) {
+            lastTabAttempt = Date.now()
+            switchConversationToChat(roots[0])
+          }
+          for (const root of roots) {
+            const targets = []
+            for (const node of root.querySelectorAll('[data-chat-node-key]')) {
+              if (node.getAttribute('data-chat-node-key') === anchorKey) targets.push(node)
+            }
+            if (targets.length === 0) continue
+            let waitingForReveal = false
+            for (const target of targets) {
+              const hidden = target.closest('[hidden]')
+              if (hidden) {
+                if (!triedReveal.has(hidden)) {
+                  triedReveal.add(hidden)
+                  try { hidden.dispatchEvent(new Event('beforematch')) } catch { /* React owns the actual state change */ }
+                }
+                waitingForReveal = true
+              }
+            }
+            if (waitingForReveal) break
+            const visible = targets.filter(target => target.getClientRects().length > 0)
+            if (visible.length === 0) break
+            // A reasoning row and its final answer can share the same chat-node
+            // key as separate grouped parts. Prefer the part that actually
+            // contains this snippet; only fall back to the main response row
+            // when transformed Markdown makes text mapping impossible.
+            const ranked = visible.map(target => ({ target, range: findJumpTextRange(target, snippet) }))
+            const isMainResponse = item => {
+              const part = item.target.getAttribute('data-chat-group-part')
+              return part === null || part === 'response'
+            }
+            const preferred = ranked.find(item => item.range && isMainResponse(item))
+              || ranked.find(item => item.range)
+              || ranked.find(isMainResponse)
+              || ranked[0]
+            if (preferred && await settleJumpTarget(preferred.target, snippet, signal, preferred.range ?? null)) return
+            break
+          }
+        }
+        await waitForJump(JUMP_POLL_MS, signal)
+      }
+    }
+
+    async function locateConversationSnippet(sessionId, snippet, options = {}) {
+      const sessions = typeof options.getSessions === 'function' ? options.getSessions() : options.sessions
+      if (!sessions || typeof sessions.using !== 'function') throw new Error('DSH 的会话服务暂时不可用')
+      const seq = Number(snippet && snippet.seq)
+      if (!Number.isSafeInteger(seq) || seq < 0) throw new Error('这条片段缺少可定位的消息位置')
+      const timeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : JUMP_TIMEOUT_MS
+      const stop = new AbortController()
+      const timer = setTimeout(() => {
+        stop.abort(new Error('定位超时：对话仍在加载，请稍后再试。'))
+      }, timeoutMs)
+      const outer = options.signal
+      const relay = () => {
+        if (!stop.signal.aborted) stop.abort(abortReason(outer, '定位已取消'))
+      }
+      if (outer) {
+        if (outer.aborted) relay()
+        else outer.addEventListener('abort', relay, { once: true })
+      }
+      try {
+        await sessions.using(sessionId, {
+          source: 'conversationRecallJump',
+          connection: true,
+          signal: stop.signal,
+        }, async (reference) => {
+          const session = reference.binding.session
+          let event = null
+          for (;;) {
+            throwIfAborted(stop.signal)
+            const snapshot = session.getSnapshot()
+            if (!snapshot || snapshot.openState === 'error') {
+              throw new Error((snapshot && snapshot.openError && snapshot.openError.message) || '无法打开这个对话。')
+            }
+            if (snapshot.openState === 'open') {
+              const entries = reference.binding.eventSource.getSnapshot().entries
+              for (const entry of entries) {
+                if (entry && entry.event && entry.event.seq === seq) {
+                  event = entry.event
+                  break
+                }
+              }
+              if (event) break
+              if (snapshot.hasMore) {
+                if (!snapshot.loadingOlder) await session.loadThrough(seq)
+              } else {
+                throw new Error('没有在当前对话历史中找到这条消息。')
+              }
+            }
+            await waitForJump(JUMP_POLL_MS, stop.signal)
+          }
+          if ((snippet.role === 'user' && event.type !== 'user/message')
+            || (snippet.role === 'assistant' && event.type !== 'assistant/message')) {
+            throw new Error('这条片段与当前对话中的消息类型不一致。')
+          }
+          const anchorKey = anchorKeyFromEvent(event)
+          if (anchorKey === '') throw new Error('当前 DSH 的对话结构无法定位到这条消息。')
+          await waitForConversationTarget(sessionId, anchorKey, snippet, stop.signal)
+        })
+      } finally {
+        clearTimeout(timer)
+        if (outer) outer.removeEventListener('abort', relay)
+      }
     }
 
     function readStoredIntent() {
@@ -527,7 +917,7 @@ window.__ModuleLoader__.load({
           h('button', { type: 'button', className: 'cr-btn', onClick: onRebuild }, '重建索引')))
     }
 
-    function ResultCard({ item, index, selected, expanded, openingId, onSelect, onOpen, onToggleExpand, itemRef }) {
+    function ResultCard({ item, index, selected, expanded, openingId, openingSnippetSeq, onSelect, onOpen, onToggleExpand, itemRef }) {
       const isOpening = openingId === item.id
       const isArchive = Boolean(item.archived)
       const snippets = Array.isArray(item.snippets) ? item.snippets : []
@@ -564,9 +954,29 @@ window.__ModuleLoader__.load({
           intentKeywords.slice(0, 4).map(keyword => h('span', { key: keyword, className: 'cr-intent-mark' }, keyword)),
           intentKeywords.length > 4 && h('span', { className: 'cr-intent-more' }, `+${intentKeywords.length - 4}`)),
         h('div', { className: 'cr-snippets' },
-          visibleSnippets.map((snippet, snippetIndex) => h('div', { key: `${item.id}-${snippet.seq}-${snippetIndex}`, className: 'cr-snippet' },
-            h('span', { className: 'cr-snippet-role' }, snippet.role === 'assistant' ? '助手' : '你'),
-            h('p', { className: 'cr-snippet-text' }, renderHighlighted(snippet))))),
+          visibleSnippets.map((snippet, snippetIndex) => {
+            const roleLabel = snippet.role === 'assistant' ? '助手' : '你'
+            const excerpt = String(snippet.text || '').replace(/\s+/g, ' ').trim().slice(0, 70)
+            const snippetOpening = isOpening && openingSnippetSeq === snippet.seq
+            const jumpAria = isArchive
+              ? `恢复对话并直接定位到${roleLabel}的这段内容：${excerpt}`
+              : `直接定位到${roleLabel}的这段对话：${excerpt}`
+            return h('button', {
+              key: `${item.id}-${snippet.seq}-${snippetIndex}`,
+              type: 'button',
+              className: 'cr-snippet cr-snippet--jump',
+              disabled: openingId !== null,
+              onClick: () => onOpen(item, snippet),
+              'aria-label': jumpAria,
+              title: isArchive ? '取消归档，打开对话并直接定位到这段内容' : '在 DSH 中打开对话并直接定位到这段内容',
+            },
+            h('span', { className: 'cr-snippet-role' }, roleLabel),
+            h('span', { className: 'cr-snippet-body' },
+              h('span', { className: 'cr-snippet-text' }, renderHighlighted(snippet)),
+              h('span', { className: 'cr-snippet-jump' },
+                snippetOpening ? (isArchive ? '恢复并定位中…' : '正在定位…') : '定位到这段',
+                h(Icon, { name: 'arrowRight', size: 14 }))))
+          })),
         snippets.length > 2 && h('button', {
           type: 'button', className: 'cr-expand', 'aria-expanded': expanded,
           onClick: () => onToggleExpand(item.id),
@@ -948,10 +1358,18 @@ body[data-ds-dark-theme] .cr-root{
 .cr-result-intent-label{margin-right:2px;color:var(--cr-accent);font:600 9px/1.5 var(--cr-mono);letter-spacing:.09em;white-space:nowrap;}
 .cr-intent-mark{padding:2px 6px;border:1px solid var(--cr-accent-soft-2);border-radius:2px;background:var(--cr-accent-soft);color:var(--cr-accent);font:500 10.5px/1.45 var(--cr-sans);white-space:nowrap;}
 .cr-intent-more{color:var(--cr-faint);font:500 9.5px/1.4 var(--cr-mono);}
-.cr-snippets{display:grid;gap:8px;margin-top:12px;}
-.cr-snippet{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:start;gap:9px;}
-.cr-snippet-role{padding-top:4px;color:var(--cr-accent);font:600 10px/1.7 var(--cr-sans);letter-spacing:.06em;white-space:nowrap;}
-.cr-snippet-text{margin:0;max-width:74ch;color:var(--cr-ink);font-family:var(--cr-serif);font-size:15px;font-weight:400;line-height:1.8;overflow-wrap:anywhere;word-break:break-word;}
+.cr-snippets{display:grid;gap:3px;margin-top:12px;}
+.cr-snippet{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:start;width:100%;gap:8px;margin:0;padding:7px 8px 8px 4px;border:1px solid transparent;border-radius:3px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background var(--cr-dur) var(--cr-ease),border-color var(--cr-dur) var(--cr-ease);}
+.cr-snippet:hover{background:var(--cr-accent-soft);border-color:var(--cr-accent-soft-2);}
+.cr-snippet:focus-visible{outline:2px solid var(--cr-accent);outline-offset:2px;}
+.cr-snippet:disabled{cursor:wait;}
+.cr-snippet-role{display:block;padding-top:4px;color:var(--cr-accent);font:600 10px/1.7 var(--cr-sans);letter-spacing:.06em;white-space:nowrap;}
+.cr-snippet-body{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:3px 12px;min-width:0;}
+.cr-snippet-text{display:block;margin:0;max-width:74ch;color:var(--cr-ink);font-family:var(--cr-serif);font-size:15px;font-weight:400;line-height:1.8;overflow-wrap:anywhere;word-break:break-word;}
+.cr-snippet-jump{display:inline-flex;align-items:center;gap:4px;flex:none;margin-bottom:2px;color:var(--cr-accent);font:500 10.5px/1.5 var(--cr-sans);white-space:nowrap;opacity:.72;transition:opacity var(--cr-dur) var(--cr-ease);}
+.cr-snippet:hover .cr-snippet-jump,.cr-snippet:focus-visible .cr-snippet-jump{opacity:1;text-decoration:underline;text-underline-offset:3px;}
+.cr-snippet-jump .cr-icon{transition:transform var(--cr-dur) var(--cr-ease);}
+.cr-snippet:hover .cr-snippet-jump .cr-icon,.cr-snippet:focus-visible .cr-snippet-jump .cr-icon{transform:translateX(2px);}
 .cr-mark{padding:0 1px;border-radius:0;background:linear-gradient(180deg,transparent 54%,var(--cr-accent-soft-2) 54%);color:var(--cr-ink);font-weight:600;-webkit-box-decoration-break:clone;box-decoration-break:clone;}
 .cr-expand{display:inline-flex;align-items:center;gap:4px;width:max-content;margin:9px 0 0 31px;padding:2px 0;border:0;border-radius:2px;background:none;color:var(--cr-accent);font:500 11.5px/1.6 var(--cr-sans);}
 .cr-expand:hover{text-decoration:underline;text-underline-offset:3px;}
@@ -1023,6 +1441,8 @@ body[data-ds-dark-theme] .cr-root{
   .cr-result-title{font-size:19.5px;max-width:calc(100% - 58px);}
   .cr-result-side{padding-top:0;}
   .cr-result-meta,.cr-result-intent,.cr-expand{margin-left:0;}
+  .cr-snippet-body{grid-template-columns:minmax(0,1fr);gap:2px;}
+  .cr-snippet-jump{justify-self:start;}
   .cr-snippet-text{font-size:14.5px;line-height:1.75;}
   .cr-foot{padding:8px 20px 9px;}
   .cr-empty-intent-note{font-size:11px;}
@@ -1103,7 +1523,7 @@ body[data-ds-dark-theme] .cr-root{
         wide && h('span', { className: 'cr-launcher-hint', 'aria-hidden': 'true' }, SHORTCUT)))
     }
 
-    function Palette({ onClose, openSession }) {
+    function Palette({ onClose, openSession, locateSnippet }) {
       const [query, setQuery] = useState('')
       const [composing, setComposing] = useState(false)
       const [debouncedQuery, setDebouncedQuery] = useState('')
@@ -1116,6 +1536,7 @@ body[data-ds-dark-theme] .cr-root{
       const [selectedIndex, setSelectedIndex] = useState(0)
       const [expandedIds, setExpandedIds] = useState(() => new Set())
       const [openingId, setOpeningId] = useState(null)
+      const [openingSnippetSeq, setOpeningSnippetSeq] = useState(null)
       const [operationError, setOperationError] = useState('')
       const [refreshBusy, setRefreshBusy] = useState(false)
       const [intentEnabled, setIntentEnabled] = useState(readStoredIntent)
@@ -1126,6 +1547,7 @@ body[data-ds-dark-theme] .cr-root{
       const previousFocusRef = useRef(null)
       const requestSeq = useRef(0)
       const searchAbortRef = useRef(null)
+      const jumpAbortRef = useRef(null)
       const searchKeyRef = useRef('')
       const itemRefs = useRef([])
       const historyRef = useRef(null)
@@ -1161,6 +1583,10 @@ body[data-ds-dark-theme] .cr-root{
             try { previous.focus() } catch { /* the old element may be gone */ }
           }
         }
+      }, [])
+
+      useEffect(() => () => {
+        if (jumpAbortRef.current) jumpAbortRef.current.abort()
       }, [])
 
       // Debounce typing and pause while an IME composition is active.
@@ -1390,16 +1816,21 @@ body[data-ds-dark-theme] .cr-root{
         }
       }
 
-      const openResult = useCallback(async (item) => {
+      const openResult = useCallback(async (item, requestedSnippet = null) => {
         if (!item || openingId !== null) return
+        const snippet = requestedSnippet && typeof requestedSnippet === 'object' ? requestedSnippet : null
         setOperationError('')
         setOpeningId(item.id)
+        setOpeningSnippetSeq(snippet ? snippet.seq : null)
+        const controller = new AbortController()
+        jumpAbortRef.current = controller
         try {
           if (item.archived) {
             const response = await fetch(`${API}/unarchive`, {
               method: 'POST', credentials: 'same-origin',
               headers: { 'content-type': 'application/json', accept: 'application/json' },
               body: JSON.stringify({ sessionId: item.id }),
+              signal: controller.signal,
             })
             const data = await response.json().catch(() => null)
             if (!response.ok) throw new Error(data && data.error && data.error.message ? data.error.message : '无法恢复该对话')
@@ -1410,14 +1841,24 @@ body[data-ds-dark-theme] .cr-root{
           ].slice(0, HISTORY_MAX_OPENED)
           historyRef.current = { ...historyRef.current, opened: nextOpened }
           writeStoredHistory(historyRef.current)
-          setOpeningId(null)
+          throwIfAborted(controller.signal)
           openSession(item.id)
+          if (snippet) {
+            await locateSnippet(item.id, snippet, controller.signal)
+            throwIfAborted(controller.signal)
+          }
+          if (jumpAbortRef.current === controller) jumpAbortRef.current = null
+          setOpeningId(null)
+          setOpeningSnippetSeq(null)
           onClose()
         } catch (error) {
+          if (jumpAbortRef.current === controller) jumpAbortRef.current = null
           setOpeningId(null)
-          setOperationError(`打开失败：${(error && error.message) || '请稍后重试。'}`)
+          setOpeningSnippetSeq(null)
+          if (error && error.name === 'AbortError') return
+          setOperationError(`${snippet ? '定位失败' : '打开失败'}：${(error && error.message) || '请稍后重试。'}`)
         }
-      }, [openingId, openSession, onClose])
+      }, [openingId, openSession, locateSnippet, onClose])
 
       const toggleExpanded = (id) => {
         setExpandedIds((current) => {
@@ -1477,7 +1918,10 @@ body[data-ds-dark-theme] .cr-root{
         if (event.key === 'Enter' && event.target === inputRef.current && results.length > 0
           && !composing && activeResult && inputMatchesShownResults) {
           event.preventDefault()
-          openResult(activeResult)
+          const bestSnippet = Array.isArray(activeResult.snippets) && activeResult.snippets.length > 0
+            ? activeResult.snippets[0]
+            : null
+          openResult(activeResult, bestSnippet)
         }
       }
 
@@ -1562,6 +2006,7 @@ body[data-ds-dark-theme] .cr-root{
               item, index, selected: index === selectedIndex,
               expanded: expandedIds.has(item.id),
               openingId,
+              openingSnippetSeq,
               onSelect: setSelectedIndex,
               onOpen: openResult,
               onToggleExpand: toggleExpanded,
@@ -1727,7 +2172,7 @@ body[data-ds-dark-theme] .cr-root{
         h('div', { className: 'cr-root', onMouseDown: onBackdropMouseDown }, paletteEl))
     }
 
-    function OverlayHost({ openSession }) {
+    function OverlayHost({ openSession, locateSnippet }) {
       const open = useOpen()
       useEffect(() => {
         const handleKeyDown = (event) => {
@@ -1742,12 +2187,15 @@ body[data-ds-dark-theme] .cr-root{
         return () => window.removeEventListener('keydown', handleKeyDown, true)
       }, [])
       if (!open) return null
-      return h(Palette, { onClose: () => setOpen(false), openSession })
+      return h(Palette, { onClose: () => setOpen(false), openSession, locateSnippet })
     }
 
     return {
       inject: ['slots'],
-      __test__: { addHistoryQuery, deriveHotTerms, quoteHotTerm, HOT_DEFAULT_TERMS, HOT_ROTATE_MS },
+      __test__: {
+        addHistoryQuery, deriveHotTerms, quoteHotTerm, HOT_DEFAULT_TERMS, HOT_ROTATE_MS,
+        anchorKeyFromEvent, compactForJump, jumpTextCandidates, locateConversationSnippet,
+      },
       apply(ctx) {
         const openSession = (sessionId) => {
           const workspaceService = typeof ctx.get === 'function' ? ctx.get('uiWorkspace') : ctx.uiWorkspace
@@ -1756,6 +2204,10 @@ body[data-ds-dark-theme] .cr-root{
           }
           workspaceService.openSession(sessionId)
         }
+        const locateSnippet = (sessionId, snippet, signal) => locateConversationSnippet(sessionId, snippet, {
+          signal,
+          getSessions: () => (typeof ctx.get === 'function' ? ctx.get('sessions') : ctx.sessions),
+        })
         ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
           name: 'sidebar.footer.action',
           id: 'conversation-recall-launcher',
@@ -1765,7 +2217,7 @@ body[data-ds-dark-theme] .cr-root{
           name: 'shell.overlay',
           id: 'conversation-recall-overlay',
           order: 50,
-        }, (props) => h(OverlayHost, { ...props, openSession })))
+        }, (props) => h(OverlayHost, { ...props, openSession, locateSnippet })))
       },
     }
   },

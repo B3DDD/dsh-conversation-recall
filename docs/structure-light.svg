@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="860" viewBox="0 0 1240 860" role="img" aria-labelledby="ps-title ps-desc">
+<title id="ps-title">全对话历史模糊搜索 · 项目结构图（靛蓝瓷）</title>
+<desc id="ps-desc">左侧是仓库目录：index.js、client.js、lib/、locale/、assets/、docs/、tests/。右侧四步：01 收录，lib/extract.js 与 recall-manager.js 只读顶层会话并建本地索引；02 检索，lib/search.js 与 lib/intent.js 在本地模糊匹配或用可选意图增强扩词；03 落点，client.js 点击标题、主按钮或任意片段，打开对话并定位到最相关的一段，已归档先恢复；04 装帧，docs/、assets/、locale/、tests/ 提供设计、测试与元数据。</desc>
+<defs>
+    <linearGradient id="x-ring-light" x1="7.2" y1="6.6" x2="25.2" y2="24.6" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1b385b"/><stop offset="0.55" stop-color="#2d5a90"/><stop offset="1" stop-color="#487cba"/>
+    </linearGradient>
+    <linearGradient id="x-ring-dark" x1="6" y1="5.4" x2="26" y2="25.4" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fbf3e4"/><stop offset="1" stop-color="#c9b28a"/>
+    </linearGradient>
+    <linearGradient id="x-paper" x1="10.8" y1="7.4" x2="19.6" y2="22.4" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fffefb"/><stop offset="1" stop-color="#eee4d2"/>
+    </linearGradient>
+    <linearGradient id="x-gold" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#f3c26c"/><stop offset="1" stop-color="#b0701b"/>
+    </linearGradient>
+    <radialGradient id="x-wash" cx="0.72" cy="0.1" r="0.78">
+      <stop stop-color="#315d93" stop-opacity="0.10"/><stop offset="1" stop-color="#315d93" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="x-wash2" cx="0.05" cy="0.96" r="0.55">
+      <stop stop-color="#d9a65b" stop-opacity="0.10"/><stop offset="1" stop-color="#d9a65b" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+<rect width="1240" height="860" fill="#f1f3f5"/>
+<rect width="1240" height="860" fill="url(#x-wash)"/>
+<rect width="1240" height="860" fill="url(#x-wash2)"/>
+<rect x="0" y="0" width="64" height="860" fill="#0b2239"/>
+<g transform="translate(32 48)"><rect x="-5" y="-5" width="10" height="10" transform="rotate(45)" fill="#d9a65b"/></g>
+<line x1="32" y1="64" x2="32" y2="116" stroke="#98b3d0" stroke-width="1" opacity="0.55"/>
+<text transform="rotate(-90 32 480)" x="32" y="480" text-anchor="middle" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, SimSun, Georgia, serif" font-weight="600" font-size="22" letter-spacing="6" fill="#e7eef6">全对话历史模糊搜索</text>
+<text transform="rotate(-90 32 736)" x="32" y="736" text-anchor="middle" font-family="Consolas, Cascadia Code, monospace" font-size="10" letter-spacing="3" fill="#98b3d0">CONVERSATION RECALL · VOL. 04</text>
+<g transform="translate(106 38) scale(0.86)">
+    <circle cx="14.9" cy="14.4" r="8.8" fill="url(#x-paper)" stroke="url(#x-ring-light)" stroke-width="2.15"/>
+    <path d="M819.5104284115981 716.4895715884019Q822.0504943210748 740.8397363620934 847.6602636379066 776.9895715884018Q873.2700329547383 813.1394068147102 925.4599340905233 838.1394068147102L906.810098864215 868.439077267327Q851.5104284115981 844.7892420410186 818.3057085268739 808.0444562468176Q785.1009886421497 771.2996704526167 770.816136938472 728.9050494321075Q756.5312852347945 686.5104284115981 756.5312852347945 646.371021596888Q756.5312852347945 597.6114170537478 780.1009886421496 572.7864994405936Q803.6706920495047 547.9615818274394 838.5905602305514 547.9615818274394Q872.8902306831683 547.9615818274394 894.8249176131542 568.436334666902Q916.7596045431401 588.9110875063647 916.7596045431401 619.6706920495047Q916.7596045431401 649.8902306831683 901.9198681810467 669.2299670452617Q887.0801318189533 688.5697034073551 864.8353460247524 699.7596045431401Q842.5905602305514 710.9495056789252 819.5104284115981 716.4895715884019ZM594.5016477369161 716.4895715884019Q597.0417136463927 740.8397363620934 622.6514829632245 776.9895715884018Q648.2612522800562 813.1394068147102 700.4511534158413 838.1394068147102L682.5312852347945 868.439077267327Q626.5016477369161 844.7892420410186 593.2969278521919 808.0444562468176Q560.0922079674675 771.2996704526167 545.80735626379 728.9050494321075Q531.5225045601125 686.5104284115981 531.5225045601125 646.371021596888Q531.5225045601125 597.6114170537478 555.0922079674676 572.7864994405936Q578.6619113748227 547.9615818274394 614.3117466011311 547.9615818274394Q647.8814500084861 547.9615818274394 669.816136938472 568.436334666902Q691.750823868458 588.9110875063647 691.750823868458 619.6706920495047Q691.750823868458 649.8902306831683 676.9110875063645 669.2299670452617Q662.0713511442711 688.5697034073551 639.8265653500703 699.7596045431401Q617.5817795558694 710.9495056789252 594.5016477369161 716.4895715884019Z" transform="translate(-2.584 30.993) scale(0.024 -0.024)" fill="url(#x-gold)"/>
+    <path d="M21.95 21.45 29.55 29.05" stroke="url(#x-ring-light)" stroke-width="2.8" stroke-linecap="round"/>
+  </g>
+<text x="148" y="59" font-family="Consolas, Cascadia Code, monospace" font-size="11.5" font-weight="700" fill="#315d93" letter-spacing="2.6">CONVERSATION RECALL</text>
+<text x="148" y="78" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, SimSun, Georgia, serif" font-size="15.5" font-weight="600" fill="#425775" letter-spacing="1.4">全对话历史模糊搜索</text>
+<text x="1192" y="58" font-family="Consolas, Cascadia Code, monospace" font-size="10.5" fill="#586d87" text-anchor="end" letter-spacing="1.3">PROJECT STRUCTURE · 项目结构图</text>
+<text x="1192" y="77" font-family="Consolas, Cascadia Code, monospace" font-size="10.5" fill="#586d87" text-anchor="end" letter-spacing="1.3">v0.4.0 · 2026.12</text>
+<rect x="706" y="129" width="334" height="26" fill="#315d93" opacity="0.12"/>
+<text x="108" y="148" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, SimSun, Georgia, serif" font-size="46" font-weight="700" fill="#0a1f3d" letter-spacing="0.5">把散落的旧对话，装订成一册会回话的卷宗。</text>
+<text x="108" y="187" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="18.5" fill="#425775">一个给 DeepSeek Harness 的本地插件：跨工作区、跨在档与归档，按正文找回那段旧对话。</text>
+<line x1="108" y1="210" x2="1192" y2="210" stroke="#d3dbe4" stroke-width="1"/>
+<rect x="109" y="242" width="424" height="558" rx="16" fill="#0a1f3d" opacity="0.05"/>
+<rect x="108" y="238" width="424" height="558" rx="16" fill="#f9fafc" stroke="#d3dbe4" stroke-width="1"/>
+<text x="136" y="278" font-family="Consolas, Cascadia Code, monospace" font-size="11" font-weight="700" fill="#315d93" letter-spacing="1.5">01 — REPO MAP / 卷宗目录</text>
+<text x="136" y="322" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, SimSun, Georgia, serif" font-size="28" font-weight="700" fill="#0a1f3d" letter-spacing="0.5">一本卷宗的目录</text>
+<text x="136" y="346" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#425775">源码、测试、档案与插图，都收在同一个文件夹。</text>
+<line x1="136" y1="362" x2="504" y2="362" stroke="#e0e6ed" stroke-width="1"/>
+<text x="136" y="396" font-family="Consolas, Cascadia Code, monospace" font-size="14.5" font-weight="700" fill="#0a1f3d">dsh-conversation-recall/</text>
+<text x="504" y="396" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="12.5" fill="#586d87" text-anchor="end">ROOT</text>
+<text x="136" y="423.6" font-family="Consolas, Cascadia Code, monospace" font-size="14" fill="#0a1f3d">├─ index.js</text>
+<text x="504" y="423.6" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="12.5" fill="#586d87" text-anchor="end">Host 入口</text>
+<text x="136" y="451.20000000000005" font-family="Consolas, Cascadia Code, monospace" font-size="14" fill="#0a1f3d">├─ client.js</text>
+<text x="504" y="451.20000000000005" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="12.5" fill="#586d87" text-anchor="end">悬浮窗 · 搜索与定位</text>
+<text x="136" y="478.80000000000007" font-family="Consolas, Cascadia Code, monospace" font-size="14" fill="#264d7c">├─ lib/</text>
+<text x="504" y="478.80000000000007" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="12.5" fill="#586d87" text-anchor="end">本地引擎</text>
+<text x="136" y="506.4000000000001" font-family="Consolas, Cascadia Code, monospace" font-size="14" fill="#0a1f3d">│  ├─ extract.js</text>
+<text x="504" y="506.4000000000001" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="12.5" fill="#586d87" text-anchor="end">只取可见正文</text>
+<text x="136" y="534.0000000000001" font-family="Consolas, Cascadia Code, monospace" font-size="14" fill="#0a1f3d">│  ├─ search.js</text>
+<text x="504" y="534.0000000000001" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="12.5" fill="#586d87" text-anchor="end">模糊匹配与排序</text>
+<text x="136" y="561.6000000000001" font-family="Consolas, Cascadia Code, monospace" font-size="14" fill="#0a1f3d">│  ├─ recall-manager.js</text>
+<text x="504" y="561.6000000000001" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="12.5" fill="#586d87" text-anchor="end">增量索引 · 缓存</text>
+<text x="136" y="589.2000000000002" font-family="Consolas, Cascadia Code, monospace" font-size="14" fill="#0a1f3d">│  ├─ intent.js</text>
+<text x="504" y="589.2000000000002" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="12.5" fill="#586d87" text-anchor="end">意图增强（默认关）</text>
+<text x="136" y="616.8000000000002" font-family="Consolas, Cascadia Code, monospace" font-size="14" fill="#0a1f3d">│  └─ http.js</text>
+<text x="504" y="616.8000000000002" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="12.5" fill="#586d87" text-anchor="end">同源 JSON API</text>
+<text x="136" y="644.4000000000002" font-family="Consolas, Cascadia Code, monospace" font-size="14" fill="#264d7c">├─ locale/</text>
+<text x="504" y="644.4000000000002" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="12.5" fill="#586d87" text-anchor="end">zh · en 元数据</text>
+<text x="136" y="672.0000000000002" font-family="Consolas, Cascadia Code, monospace" font-size="14" fill="#264d7c">├─ assets/ · icon.svg</text>
+<text x="504" y="672.0000000000002" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="12.5" fill="#586d87" text-anchor="end">图标与装帧</text>
+<text x="136" y="699.6000000000003" font-family="Consolas, Cascadia Code, monospace" font-size="14" fill="#264d7c">├─ docs/</text>
+<text x="504" y="699.6000000000003" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="12.5" fill="#586d87" text-anchor="end">设计档案 · 本图</text>
+<text x="136" y="727.2000000000003" font-family="Consolas, Cascadia Code, monospace" font-size="14" fill="#264d7c">├─ tests/</text>
+<text x="504" y="727.2000000000003" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="12.5" fill="#586d87" text-anchor="end">76 项测试</text>
+<text x="136" y="754.8000000000003" font-family="Consolas, Cascadia Code, monospace" font-size="14" fill="#0a1f3d">└─ package.json</text>
+<text x="504" y="754.8000000000003" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="12.5" fill="#586d87" text-anchor="end">交付清单</text>
+<text x="159.16" y="782.4000000000003" font-family="Consolas, Cascadia Code, monospace" font-size="14" fill="#0a1f3d">README.md</text>
+<text x="504" y="782.4000000000003" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="12.5" fill="#586d87" text-anchor="end">使用说明</text>
+<rect x="557" y="242" width="310" height="271" rx="15" fill="#0a1f3d" opacity="0.04"/>
+<rect x="556" y="238" width="310" height="271" rx="15" fill="#f9fafc" stroke="#d3dbe4" stroke-width="1"/>
+<text x="580" y="272" font-family="Consolas, Cascadia Code, monospace" font-size="10.5" font-weight="700" fill="#315d93" letter-spacing="1.8">MOVE 01</text>
+<text x="674" y="272" font-family="Consolas, Cascadia Code, monospace" font-size="10.5" fill="#586d87" letter-spacing="1.8">· READ</text>
+<g transform="translate(818 255)" fill="none" stroke="#315d93" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="0" y="4" width="18" height="22" rx="2.5"/><rect x="5" y="0" width="18" height="22" rx="2.5" fill="#f9fafc"/>
+      <path d="M10 7h9M10 11.5h9M10 16h5.5" stroke="#b27a27"/>
+    </g>
+<text x="580" y="322" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, SimSun, Georgia, serif" font-size="23.5" font-weight="700" fill="#0a1f3d" letter-spacing="0.4">把对话收进卷宗</text>
+<text x="580" y="354" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="13.2" fill="#425775">只读 DSH 顶层会话（含已归档），</text>
+<text x="580" y="375.5" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="13.2" fill="#425775">只抽取真正可见的用户与助手正文。</text>
+<text x="580" y="397" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="13.2" fill="#425775">系统提示、工具日志与子代理不进索引。</text>
+<rect x="580" y="463" width="102.7" height="22" rx="5" fill="#f1f3f5" stroke="#d3dbe4" stroke-width="1"/>
+<text x="589" y="478.2" font-family="Consolas, Cascadia Code, monospace" font-size="10" fill="#264d7c">lib/extract.js</text>
+<rect x="688.7" y="463" width="120.85" height="22" rx="5" fill="#f1f3f5" stroke="#d3dbe4" stroke-width="1"/>
+<text x="697.7" y="478.2" font-family="Consolas, Cascadia Code, monospace" font-size="10" fill="#264d7c">recall-manager.js</text>
+<rect x="883" y="242" width="310" height="271" rx="15" fill="#0a1f3d" opacity="0.04"/>
+<rect x="882" y="238" width="310" height="271" rx="15" fill="#f9fafc" stroke="#d3dbe4" stroke-width="1"/>
+<text x="906" y="272" font-family="Consolas, Cascadia Code, monospace" font-size="10.5" font-weight="700" fill="#315d93" letter-spacing="1.8">MOVE 02</text>
+<text x="1000" y="272" font-family="Consolas, Cascadia Code, monospace" font-size="10.5" fill="#586d87" letter-spacing="1.8">· SEARCH</text>
+<g transform="translate(1144 255)" fill="none" stroke="#315d93" stroke-width="1.7" stroke-linecap="round">
+      <circle cx="10" cy="10" r="7.4"/><path d="M15.4 15.4 23 23" stroke-width="2"/>
+      <path d="M7 8.2c1.2-1.4 2.8-1.4 4 0" stroke="#b27a27"/>
+    </g>
+<text x="906" y="322" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, SimSun, Georgia, serif" font-size="23.5" font-weight="700" fill="#0a1f3d" letter-spacing="0.4">在本地翻找</text>
+<text x="906" y="354" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="13.2" fill="#425775">中文 bigram、英文词与字符三元组，</text>
+<text x="906" y="375.5" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="13.2" fill="#425775">DF 权重结合覆盖、顺序、标题与短语。</text>
+<text x="906" y="397" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="13.2" fill="#425775">意图增强默认关；开启只发查询与标题。</text>
+<rect x="906" y="463" width="96.64999999999999" height="22" rx="5" fill="#f1f3f5" stroke="#d3dbe4" stroke-width="1"/>
+<text x="915" y="478.2" font-family="Consolas, Cascadia Code, monospace" font-size="10" fill="#264d7c">lib/search.js</text>
+<rect x="1008.65" y="463" width="96.64999999999999" height="22" rx="5" fill="#f1f3f5" stroke="#d3dbe4" stroke-width="1"/>
+<text x="1017.65" y="478.2" font-family="Consolas, Cascadia Code, monospace" font-size="10" fill="#264d7c">lib/intent.js</text>
+<rect x="557" y="529" width="310" height="271" rx="15" fill="#000000" opacity="0.18"/>
+<rect x="556" y="525" width="310" height="271" rx="15" fill="#0b2239" stroke="rgba(231,238,246,0.22)" stroke-width="1"/>
+<text x="580" y="559" font-family="Consolas, Cascadia Code, monospace" font-size="10.5" font-weight="700" fill="#e6b66d" letter-spacing="1.8">MOVE 03</text>
+<text x="674" y="559" font-family="Consolas, Cascadia Code, monospace" font-size="10.5" fill="#8ea7c0" letter-spacing="1.8">· LAND</text>
+<rect x="764" y="543" width="78" height="22" rx="11" fill="#d9a65b" opacity="0.96"/>
+<text x="803" y="558.3" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="11" font-weight="700" fill="#1b140a" text-anchor="middle">v0.4.0 新</text>
+<text x="580" y="609" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, SimSun, Georgia, serif" font-size="23.5" font-weight="700" fill="#f1e7d5" letter-spacing="0.4">打开，就落到那一段</text>
+<text x="580" y="641" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="13.2" fill="#b9c9da">点标题、主按钮或任意片段，</text>
+<text x="580" y="662.5" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="13.2" fill="#b9c9da">直接打开对话并落到最相关的一段。</text>
+<text x="580" y="684" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="13.2" fill="#b9c9da">已归档先恢复，深消息按需加载；</text>
+<text x="580" y="705.5" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="13.2" fill="#b9c9da">「仅打开」保留不定位的退路。</text>
+<rect x="580" y="750" width="72.44999999999999" height="22" rx="5" fill="rgba(231,238,246,0.08)" stroke="rgba(231,238,246,0.22)" stroke-width="1"/>
+<text x="589" y="765.2" font-family="Consolas, Cascadia Code, monospace" font-size="10" fill="#e6b66d">client.js</text>
+<rect x="658.45" y="750" width="84.55" height="22" rx="5" fill="rgba(231,238,246,0.08)" stroke="rgba(231,238,246,0.22)" stroke-width="1"/>
+<text x="667.45" y="765.2" font-family="Consolas, Cascadia Code, monospace" font-size="10" fill="#e6b66d">lib/http.js</text>
+<rect x="883" y="529" width="310" height="271" rx="15" fill="#0a1f3d" opacity="0.04"/>
+<rect x="882" y="525" width="310" height="271" rx="15" fill="#f9fafc" stroke="#d3dbe4" stroke-width="1"/>
+<text x="906" y="559" font-family="Consolas, Cascadia Code, monospace" font-size="10.5" font-weight="700" fill="#315d93" letter-spacing="1.8">MOVE 04</text>
+<text x="1000" y="559" font-family="Consolas, Cascadia Code, monospace" font-size="10.5" fill="#586d87" letter-spacing="1.8">· CRAFT</text>
+<g transform="translate(1144 542)">
+    <circle cx="7" cy="9" r="6.4" fill="#315d93"/>
+    <circle cx="17" cy="9" r="6.4" fill="#d9a65b" opacity="0.9"/>
+    <circle cx="12" cy="17.5" r="6.4" fill="#f1e7d5" opacity="0.92" stroke="#d3dbe4" stroke-width="1"/>
+  </g>
+<text x="906" y="609" font-family="Noto Serif SC, Source Han Serif SC, Songti SC, SimSun, Georgia, serif" font-size="23.5" font-weight="700" fill="#0a1f3d" letter-spacing="0.4">本地优先，也讲究体面</text>
+<text x="906" y="641" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="13.2" fill="#425775">靛蓝瓷与午夜墨两套杂志语言，</text>
+<text x="906" y="662.5" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="13.2" fill="#425775">衬线标题、纸感卡片与金色批注。</text>
+<text x="906" y="684" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="13.2" fill="#425775">图标、结构图、双语文案与测试一起交付。</text>
+<rect x="906" y="750" width="48.25" height="22" rx="5" fill="#f1f3f5" stroke="#d3dbe4" stroke-width="1"/>
+<text x="915" y="765.2" font-family="Consolas, Cascadia Code, monospace" font-size="10" fill="#264d7c">docs/</text>
+<rect x="960.25" y="750" width="60.35" height="22" rx="5" fill="#f1f3f5" stroke="#d3dbe4" stroke-width="1"/>
+<text x="969.25" y="765.2" font-family="Consolas, Cascadia Code, monospace" font-size="10" fill="#264d7c">assets/</text>
+<rect x="1026.6" y="750" width="60.35" height="22" rx="5" fill="#f1f3f5" stroke="#d3dbe4" stroke-width="1"/>
+<text x="1035.6" y="765.2" font-family="Consolas, Cascadia Code, monospace" font-size="10" fill="#264d7c">locale/</text>
+<rect x="1092.9499999999998" y="750" width="54.3" height="22" rx="5" fill="#f1f3f5" stroke="#d3dbe4" stroke-width="1"/>
+<text x="1101.9499999999998" y="765.2" font-family="Consolas, Cascadia Code, monospace" font-size="10" fill="#264d7c">tests/</text>
+<line x1="108" y1="822" x2="1192" y2="822" stroke="#d3dbe4" stroke-width="1"/>
+<text x="108" y="844" font-family="Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#586d87" letter-spacing="0.3">本地优先 · 只读顶层对话正文 · 意图增强默认关闭 · MIT</text>
+<text x="1192" y="844" font-family="Consolas, Cascadia Code, monospace" font-size="10.5" fill="#315d93" text-anchor="end" letter-spacing="0.4">B3DDD/dsh-conversation-recall · v0.4.0</text>
+</svg>

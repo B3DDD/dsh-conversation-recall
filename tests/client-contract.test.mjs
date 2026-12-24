@@ -118,6 +118,20 @@ test('every search snippet is a clickable button that opens its exact message lo
   assert.match(source, /await locateSnippet\(item\.id, snippet, controller\.signal\)/)
 })
 
+test('title and primary open buttons land on the best snippet, with an explicit plain-open fallback', () => {
+  assert.match(source, /const bestSnippet = snippets\.length > 0 \? snippets\[0\] : null/)
+  assert.match(source, /const jumpLabel = isArchive \? '恢复并定位' : '定位并打开'/)
+  assert.match(source, /const plainOpenLabel = isArchive \? '仅恢复并打开' : '仅打开对话'/)
+  assert.match(source, /className: 'cr-result-title-btn', onClick: \(\) => onOpen\(item, bestSnippet\)/)
+  assert.match(source, /onClick: \(\) => onOpen\(item, bestSnippet\),\s*disabled: openingId !== null,\s*title: sideTitle,/)
+  assert.match(source, /bestSnippet \? jumpLabel : openLabel/)
+  assert.match(source, /className: 'cr-open-btn cr-open-btn--plain'/)
+  assert.match(source, /onClick: \(\) => onOpen\(item, null\)/)
+  assert.match(source, /\.cr-open-btn--plain\{/)
+  assert.match(source, /const titleAria = bestSnippet[\s\S]{0,180}打开对话并定位到最相关的一段/)
+  assert.match(source, /'aria-label': isArchive \? `仅恢复并打开：\$\{item\.title\}` : `仅打开对话：\$\{item\.title\}`/)
+})
+
 test('conversation text is rendered safely without HTML injection', () => {
   assert.equal(source.includes('dangerouslySetInnerHTML'), false)
   assert.equal(source.includes('innerHTML'), false)

@@ -922,8 +922,19 @@ window.__ModuleLoader__.load({
       const isArchive = Boolean(item.archived)
       const snippets = Array.isArray(item.snippets) ? item.snippets : []
       const visibleSnippets = expanded ? snippets : snippets.slice(0, 2)
+      const bestSnippet = snippets.length > 0 ? snippets[0] : null
       const openLabel = isArchive ? '恢复并打开' : '打开对话'
-      const titleAria = isArchive ? `恢复并打开已归档对话：${item.title}` : `打开对话：${item.title}`
+      const jumpLabel = isArchive ? '恢复并定位' : '定位并打开'
+      const plainOpenLabel = isArchive ? '仅恢复并打开' : '仅打开对话'
+      const titleAria = bestSnippet
+        ? (isArchive ? `恢复并定位到最相关的一段：${item.title}` : `打开对话并定位到最相关的一段：${item.title}`)
+        : (isArchive ? `恢复并打开已归档对话：${item.title}` : `打开对话：${item.title}`)
+      const sideAria = bestSnippet
+        ? (isArchive ? `恢复并定位：${item.title}` : `定位并打开：${item.title}`)
+        : (isArchive ? `恢复并打开：${item.title}` : `打开对话：${item.title}`)
+      const sideTitle = bestSnippet
+        ? (isArchive ? '取消归档、打开对话并直接定位到最相关的一段' : '打开对话并直接定位到最相关的一段')
+        : (isArchive ? '取消归档并在 DSH 中打开这个对话' : `在 DSH 中打开「${item.title}」`)
       const date = formatDate(item.updatedAt)
       const matchText = Number(item.matchCount) > 0 ? `${formatCount(item.matchCount)} 段命中` : '标题命中'
       const intentKeywords = Array.isArray(item.intentKeywords) ? item.intentKeywords : []
@@ -939,7 +950,7 @@ window.__ModuleLoader__.load({
           h('span', { className: 'cr-result-index', 'aria-hidden': 'true' }, String(index + 1).padStart(2, '0')),
           h('h2', { className: 'cr-result-title' },
             h('button', {
-              type: 'button', className: 'cr-result-title-btn', onClick: () => onOpen(item),
+              type: 'button', className: 'cr-result-title-btn', onClick: () => onOpen(item, bestSnippet),
               'aria-label': titleAria, title: titleAria,
             }, item.title)),
           h('span', { className: `cr-badge ${isArchive ? 'cr-badge--archived' : 'cr-badge--active'}` }, isArchive ? '已归档' : '在档')),
@@ -987,13 +998,25 @@ window.__ModuleLoader__.load({
         h('button', {
           type: 'button',
           className: `cr-open-btn${isArchive ? ' cr-open-btn--archived' : ''}`,
-          onClick: () => onOpen(item),
+          onClick: () => onOpen(item, bestSnippet),
           disabled: openingId !== null,
-          title: isArchive ? '取消归档并在 DSH 中打开这个对话' : `在 DSH 中打开「${item.title}」`,
-          'aria-label': isArchive ? `恢复并打开：${item.title}` : `打开对话：${item.title}`,
+          title: sideTitle,
+          'aria-label': sideAria,
         },
-        h('span', null, isOpening ? (isArchive ? '恢复中…' : '打开中…') : openLabel),
-        h(Icon, { name: isArchive ? 'archive' : 'arrowUpRight', size: 15 }))))
+        h('span', null, isOpening
+          ? (openingSnippetSeq !== null
+            ? (isArchive ? '恢复并定位中…' : '正在定位…')
+            : (isArchive ? '恢复中…' : '打开中…'))
+          : (bestSnippet ? jumpLabel : openLabel)),
+        h(Icon, { name: isArchive ? 'archive' : 'arrowUpRight', size: 15 })),
+      bestSnippet && h('button', {
+        type: 'button',
+        className: 'cr-open-btn cr-open-btn--plain',
+        onClick: () => onOpen(item, null),
+        disabled: openingId !== null,
+        title: isArchive ? '只取消归档并打开这个对话，不自动定位' : `只打开「${item.title}」，不自动定位`,
+        'aria-label': isArchive ? `仅恢复并打开：${item.title}` : `仅打开对话：${item.title}`,
+      }, plainOpenLabel)))
     }
 
     const LAUNCHER_CSS = `
@@ -1375,12 +1398,14 @@ body[data-ds-dark-theme] .cr-root{
 .cr-expand:hover{text-decoration:underline;text-underline-offset:3px;}
 .cr-expand .cr-icon{transition:transform var(--cr-dur) var(--cr-ease);}
 .cr-expand .cr-chevron-up{transform:rotate(180deg);}
-.cr-result-side{display:flex;align-items:flex-start;padding-top:6px;}
+.cr-result-side{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding-top:6px;}
 .cr-open-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;height:34px;min-width:96px;padding:0 11px 0 13px;border:1px solid var(--cr-rule-strong);border-radius:2px;background:transparent;color:var(--cr-ink);font:500 12.5px/1 var(--cr-sans);letter-spacing:.015em;white-space:nowrap;transition:background var(--cr-dur) var(--cr-ease),color var(--cr-dur) var(--cr-ease),border-color var(--cr-dur) var(--cr-ease),transform var(--cr-dur) var(--cr-ease);}
 .cr-open-btn:hover{border-color:var(--cr-ink);background:var(--cr-ink);color:var(--cr-paper);transform:translateY(-1px);}
 .cr-open-btn:active{transform:none;}
 .cr-open-btn--archived{border-color:var(--cr-accent);background:var(--cr-accent);color:var(--cr-on-accent);}
 .cr-open-btn--archived:hover{border-color:var(--cr-accent-deep);background:var(--cr-accent-deep);color:var(--cr-on-accent);}
+.cr-open-btn--plain{height:24px;min-width:0;padding:0 4px;border-color:transparent;background:transparent;color:var(--cr-faint);font-size:11px;font-weight:400;letter-spacing:.01em;}
+.cr-open-btn--plain:hover{border-color:transparent;background:transparent;color:var(--cr-accent);transform:none;text-decoration:underline;text-underline-offset:3px;}
 .cr-open-btn:disabled{opacity:.42;cursor:wait;transform:none;}
 
 /* —— 操作提示与底栏 —— */
@@ -1439,7 +1464,8 @@ body[data-ds-dark-theme] .cr-root{
   .cr-empty h2{font-size:24px;}
   .cr-result{grid-template-columns:minmax(0,1fr);gap:11px;padding:18px 7px 18px 16px;}
   .cr-result-title{font-size:19.5px;max-width:calc(100% - 58px);}
-  .cr-result-side{padding-top:0;}
+  .cr-result-side{flex-direction:row;flex-wrap:wrap;align-items:center;gap:2px 12px;padding-top:0;}
+  .cr-open-btn--plain{height:30px;}
   .cr-result-meta,.cr-result-intent,.cr-expand{margin-left:0;}
   .cr-snippet-body{grid-template-columns:minmax(0,1fr);gap:2px;}
   .cr-snippet-jump{justify-self:start;}
@@ -1856,7 +1882,7 @@ body[data-ds-dark-theme] .cr-root{
           setOpeningId(null)
           setOpeningSnippetSeq(null)
           if (error && error.name === 'AbortError') return
-          setOperationError(`${snippet ? '定位失败' : '打开失败'}：${(error && error.message) || '请稍后重试。'}`)
+          setOperationError(`${snippet ? '定位失败' : '打开失败'}：${(error && error.message) || '请稍后重试。'}${snippet ? `（对话已打开；可点「${item.archived ? '仅恢复并打开' : '仅打开对话'}」直接查看）` : ''}`)
         }
       }, [openingId, openSession, locateSnippet, onClose])
 
@@ -2136,7 +2162,7 @@ body[data-ds-dark-theme] .cr-root{
       const footerEl = h('footer', { className: 'cr-foot' },
         h('div', { className: 'cr-keys', 'aria-hidden': 'true' },
           h('span', null, h('kbd', { className: 'cr-key' }, '↑'), h('kbd', { className: 'cr-key' }, '↓'), '选择'),
-          h('span', null, h('kbd', { className: 'cr-key' }, '↵'), '打开'),
+          h('span', null, h('kbd', { className: 'cr-key' }, '↵'), '定位'),
           h('span', null, h('kbd', { className: 'cr-key' }, 'Esc'), '关闭')),
         h('div', { className: 'cr-foot-right' },
           localHistoryAvailable && h('button', {

@@ -1,6 +1,6 @@
 {
   "name": "dsh-conversation-recall",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "type": "module",
   "description": "全对话历史模糊搜索：在 DeepSeek Harness 中按模糊印象找回在档与归档的旧对话，打开即定位到原文命中段；可选 LLM 意图增强。",
   "license": "MIT",

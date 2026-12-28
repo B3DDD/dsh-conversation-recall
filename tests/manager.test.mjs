@@ -117,6 +117,23 @@ test('indexes top-level conversations, annotates workspace and excludes subagent
       assert.equal(old.workspace, '默认研究库')
     }
     assert.equal(result.results.some(item => item.id === 'session-sub'), false)
+
+    // DSH 0.4.0: Workspace.path is gone. A workspace owns its default
+    // environment; its mainDirectory supplies the directory used to label
+    // sessions that are not explicitly accounted in workspace.sessionIds.
+    h.workspaceRegistry.list = () => [{
+      id: 'w-default', title: '默认研究库', defaultEnvironmentId: 'env-default', sessionIds: [],
+    }]
+    h.workspaceRegistry.environments = {
+      mainDirectory: (id) => {
+        if (id !== 'env-default') throw new Error('unknown environment')
+        return 'C:\\work'
+      },
+    }
+    const zeroFourCorpus = manager.getCorpusForSearch()
+    assert.equal(zeroFourCorpus.find(doc => doc.id === 'session-old').workspace, '默认研究库')
+    assert.equal(zeroFourCorpus.find(doc => doc.id === 'session-main').workspace, '默认研究库')
+    assert.equal(manager.getStatus().archivedSessions, 1)
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })
   }

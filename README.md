@@ -8,14 +8,14 @@
 
 <p align="center">
   <a href="https://www.npmjs.com/package/dsh-conversation-recall"><img alt="npm 版本" src="https://img.shields.io/npm/v/dsh-conversation-recall?style=flat-square&color=315d93"></a>
-  <img alt="DSH 兼容线 ^0.3.0-rc.4" src="https://img.shields.io/badge/DSH-%5E0.3.0--rc.4-315d93?style=flat-square">
+  <img alt="DSH 兼容线 ^0.3.0-rc.4 || ^0.4.0-rc.1" src="https://img.shields.io/badge/DSH-0.3.0--rc.4%2B%20%7C%200.4.0--rc.1%2B-315d93?style=flat-square">
   <img alt="测试 76 项通过" src="https://img.shields.io/badge/tests-76%20passing-b27a27?style=flat-square">
   <a href="https://github.com/B3DDD/dsh-conversation-recall/blob/main/LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-0a1f3d?style=flat-square"></a>
 </p>
 
 一个给 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 用的顶层对话检索插件：跨工作区、跨在档与归档，用你记得的片段找回旧对话；点标题、主按钮或任意片段，都会直接打开对话并落到关键词所在的那一段；还可以选择让当前 DSH 模型结合你的搜索历史，把“做视频”这种短词扩成更接近真实目标的主题词。
 
-当前版本 **v0.4.1**，要求 DSH **0.3.0-rc.4** 或同一兼容线（`^0.3.0-rc.4`）。纯 JavaScript 的 Host + Web Client 插件，没有原生模块、没有安装脚本。
+当前版本 **v0.5.0**，要求 DSH **0.3.0-rc.4 起（0.3 线）** 或 **0.4.0-rc.1 起（0.4 线）**（`^0.3.0-rc.4 || ^0.4.0-rc.1`；v0.5.0 已在 0.4.0-rc.1 上加载并重建索引验证）。纯 JavaScript 的 Host + Web Client 插件，没有原生模块、没有安装脚本。
 
 ## 项目结构一览
 
@@ -29,7 +29,9 @@
 
 从一句模糊的印象，到旧对话里的那一段：左侧是这本卷宗的目录，右侧是四步本地数据流（收录 → 检索 → 落点 → 装帧），每一步都标着对应的源码文件。插图有[靛蓝瓷版](https://github.com/B3DDD/dsh-conversation-recall/blob/main/docs/structure-light.svg) / [午夜墨版](https://github.com/B3DDD/dsh-conversation-recall/blob/main/docs/structure-dark.svg)与各自的 PNG，设计记录见 [v0.4.0 说明](https://github.com/B3DDD/dsh-conversation-recall/blob/main/docs/v0.4.0-open-and-locate.md)。
 
-> 小修 **v0.4.1**：README 里的图片与文档链接改为绝对地址，npmjs.com 的包页面也能正常显示图标与结构插图；内容与 0.4.0 的功能一致。
+> **v0.5.0**：适配 DSH 0.4.0 的升级改动（工作区不再有 `path`，改读默认环境的 `workspaceRegistry.environments.mainDirectory(...)`），同时保持 0.3 线可用；搜索、意图增强、热词、片段定位与「打开即定位」等原有功能不变。详见 [v0.5.0 适配 DSH 0.4.0](https://github.com/B3DDD/dsh-conversation-recall/blob/main/docs/v0.5.0-dsh-0.4.md)。
+>
+> 小修 **v0.4.1**：README 里的图片与文档链接改为绝对地址，npmjs.com 的包页面也能正常显示图标与结构插图。
 
 ## 场景、价值点与作用
 
@@ -66,7 +68,7 @@
 
 ## 安装
 
-要求：DeepSeek Harness `0.3.0-rc.4` 或兼容的 0.3 版本线。
+要求：DeepSeek Harness `0.3.0-rc.4` 起的 0.3 线，或 `0.4.0-rc.1` 起的 0.4 线（`engines.dsh: ^0.3.0-rc.4 || ^0.4.0-rc.1`；已在 DSH 0.4.0-rc.1 上验证加载与索引）。
 
 - **图形界面（推荐）**：打开 DSH 的「插件 → 添加插件」，选中 **安装第三方插件**，把 Git 仓库地址 `https://github.com/B3DDD/dsh-conversation-recall` 填进输入框并确认安装。
 - **命令行**：先选对你的 profile 名（`dsh plugin` 必须带 `--profile`）：
@@ -111,6 +113,7 @@
 - 意图增强首次在某个查询与历史组合上需要一次模型调用（通常 1–3 秒），成功后按查询+历史+模型在内存中复用 10 分钟；重启 DSH 后首次需要重新推断。
 - 精确定位读取运行中的 DSH 客户端对话 DOM 与官方 Client session 服务；DSH 未来改动内部锚点时可能需要适配。若目标已从可见历史中删去或结构不兼容，浮窗会给出定位失败提示，此时对话仍已打开；可点「仅打开对话 / 仅恢复并打开」关闭浮窗直接查看。
 - v0.3.1 把索引收紧为真正可见的人类用户消息（`source.kind === 'user'`）与 append 的助手回复，不再收录注入的 user-role 上下文或替换副本；旧缓存会自动失效并重建一次。重建期间仍可用旧缓存搜索。
+- v0.5.0 已按 DSH 0.4.0 的升级指南核对 Host 与 Client 接口（详见 [v0.5.0 适配说明](https://github.com/B3DDD/dsh-conversation-recall/blob/main/docs/v0.5.0-dsh-0.4.md)）；在 0.4.0-rc.1 上完成了加载、真实语料重建与接口源码核对，但浏览器级点击定位的完整验收仍来自 0.3.0-rc.4 的隔离实例。
 
 ## 架构与设计
 
@@ -142,7 +145,7 @@ npm test
 - 结果卡上每个打开路径都通向同一套定位实现：标题/主按钮取 `snippets[0]`，片段取被点的那段，「仅打开」传 `null` 跳过定位；打开期间全部动作按钮禁用。
 - 片段定位以真实事件推导 DSH 对话节点键，在目标会话根内寻找消息；同一节点拆成推理过程与最终回复两块时，优先含命中文字的最终回复。需要时通过 DSH 的 `beforematch` 展开折叠内容，再用 `Range` 对准命中文字并确认滚动位置没有回弹。
 
-版本记录见 [v0.4.1 npm 页面修正](https://github.com/B3DDD/dsh-conversation-recall/blob/main/docs/v0.4.1-npm-readme.md)、[v0.4.0 打开即定位 · 新装帧](https://github.com/B3DDD/dsh-conversation-recall/blob/main/docs/v0.4.0-open-and-locate.md) 与 [v0.3.1 点击片段精确跳转](https://github.com/B3DDD/dsh-conversation-recall/blob/main/docs/v0.3.1-precise-jump.md)。
+版本记录见 [v0.5.0 适配 DSH 0.4.0](https://github.com/B3DDD/dsh-conversation-recall/blob/main/docs/v0.5.0-dsh-0.4.md)、[v0.4.1 npm 页面修正](https://github.com/B3DDD/dsh-conversation-recall/blob/main/docs/v0.4.1-npm-readme.md)、[v0.4.0 打开即定位 · 新装帧](https://github.com/B3DDD/dsh-conversation-recall/blob/main/docs/v0.4.0-open-and-locate.md) 与 [v0.3.1 点击片段精确跳转](https://github.com/B3DDD/dsh-conversation-recall/blob/main/docs/v0.3.1-precise-jump.md)。
 
 ## 许可证
 

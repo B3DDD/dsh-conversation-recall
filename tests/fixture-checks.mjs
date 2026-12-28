@@ -238,7 +238,7 @@ const checks = {
     const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
     assert.equal(pkg.name, 'dsh-conversation-recall')
     assert.equal(pkg.exports['./client'], './client.js')
-    assert.equal(pkg.engines.dsh, '^0.3.0-rc.4')
+    assert.equal(pkg.engines.dsh, '^0.3.0-rc.4 || ^0.4.0-rc.1')
     assert.equal(pkg.dsh.client.platform, 'web')
     for (const locale of ['zh', 'en']) {
       const meta = JSON.parse(fs.readFileSync(path.join(root, 'locale', `${locale}.json`), 'utf8')).meta

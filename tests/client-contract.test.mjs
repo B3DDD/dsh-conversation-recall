@@ -227,7 +227,7 @@ test('manifest exports runtime files and declares the running DSH compatibility 
   assert.equal(pkg.exports['.'], './index.js')
   assert.equal(pkg.exports['./icon'], './icon.svg')
   assert.equal(pkg.exports['./locale/*.json'], './locale/*.json')
-  assert.equal(pkg.engines.dsh, '^0.3.0-rc.4')
+  assert.equal(pkg.engines.dsh, '^0.3.0-rc.4 || ^0.4.0-rc.1')
   assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml')
   for (const file of ['index.js', 'client.js', 'icon.svg', 'cordis.patch.yml', 'locale/zh.json', 'locale/en.json', 'lib/search.js', 'lib/recall-manager.js', 'lib/http.js', 'lib/extract.js', 'lib/intent.js']) {
     assert.equal(fs.existsSync(path.join(root, file)), true, `missing ${file}`)
